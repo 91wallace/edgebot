@@ -1,2 +1,0 @@
-# Synchronous WebSocket transport for the experimental local Chrome/CDP adapter.
-websockets==15.0.1

@@ -1,29 +1,32 @@
 # EdgeBot — Catálogo de Ferramentas e Funcionalidades (`functions.md`)
 
-> **Fonte viva de capacidades do EdgeBot.**  
-> Sempre que o EdgeBot receber novas funcionalidades, ferramentas MCP, rotas HTTP, comandos da extensão Chrome ou comandos CLI, atualize este arquivo. A skill `edgebot` consulta este documento para listar capacidades e operar a ferramenta sob demanda.
+> **Referência oficial das interfaces do EdgeBot.**  
+> Sempre que o EdgeBot receber novas ferramentas MCP, rotas HTTP, comandos da extensão Chrome ou subcomandos CLI, atualize este arquivo.
 
-**Workspace:** `.` (raiz do repositório EdgeBot)  
-**Interpretador Python:** `.venv\Scripts\python.exe`  
-**Catálogo SQLite padrão:** `data\edgebot-jobs.sqlite3`
+**Pacote:** `edgebot` (`src/edgebot/`)  
+**Catálogo SQLite padrão:** `data/edgebot-jobs.sqlite3` (relativo ao diretório de execução)
 
 ---
 
 ## 1. Interfaces e Pontos de Entrada (CLI)
 
+Após instalar com `pip install -e .` (ou usando `python -m edgebot`):
+
 | Funcionalidade | Comando | Descrição |
 |---|---|---|
-| Iniciar painel web local | `.venv\Scripts\python.exe edgebot_web.py` (ou `iniciar_edgebot.bat`) | Inicia a interface web e API REST em `http://127.0.0.1:8765`. Aceita `--host`, `--port` e `--catalog <caminho>`. |
-| Acesso via rede privada (Tailscale) | `.venv\Scripts\python.exe edgebot_web.py --host <IP_TAILSCALE> --port 8765` | Expõe o painel apenas em IP local da faixa CGNAT `100.64.0.0/10` (exige senha já configurada via loopback). |
-| Redefinir senha do proprietário | `.venv\Scripts\python.exe edgebot_web.py --reset-owner-password` | Redefine a senha do painel localmente pelo terminal (invalida sessões ativas, preserva catálogo e checkpoints). |
-| Iniciar servidor MCP (stdio) | `.venv\Scripts\python.exe -m experimental.mvp.mcp_server --catalog "<CAMINHO_ABSOLUTO>\data\edgebot-jobs.sqlite3"` | Expõe as **55 ferramentas MCP** (`EdgeBot Employability`) via `stdio` para agentes como Codex CLI e Gemini CLI, incluindo as 20 ferramentas da extensão Chrome (`edgebot_ext_*`). Exige que `--catalog` seja caminho absoluto em um diretório existente (ou omita `--catalog` após o diretório `data/` existir). Variáveis opcionais da bridge: `EDGEBOT_EXTENSION_HOST`, `EDGEBOT_EXTENSION_PORT` (padrão `8766`), `EDGEBOT_EXTENSION_POLL_TIMEOUT` (padrão `20`) e `EDGEBOT_EXTENSION_WAIT_SECONDS` (padrão `10`). |
-| Iniciar Extension Bridge (HTTP long-poll) | `.venv\Scripts\python.exe -m experimental.mvp.extension_bridge` | Sobe a ponte HTTP local em `http://127.0.0.1:8766` para comunicação com a extensão Chrome MV3 (`chrome_extension/`). A extensão inicia cada troca: consulta a ponte (`/poll`) e devolve o resultado (`/response`). |
+| Iniciar painel web local | `edgebot web` (ou `iniciar_edgebot.bat` no Windows) | Inicia a interface web e API REST em `http://127.0.0.1:8765`. Aceita `--host`, `--port`, `--catalog <caminho>`, `--auth`, `--no-auth` e `--reset-owner-password`. |
+| Acesso via rede privada (Tailscale) | `edgebot web --host <IP_TAILSCALE> --port 8765` | Expõe o painel apenas em IP local da faixa CGNAT `100.64.0.0/10` (ativa autenticação por padrão fora do loopback). |
+| Redefinir senha do proprietário | `edgebot web --reset-owner-password` | Redefine a senha do painel localmente pelo terminal (invalida sessões ativas e preserva catálogo/checkpoints). |
+| Iniciar servidor MCP (stdio) | `edgebot mcp --catalog "<CAMINHO_ABSOLUTO>/data/edgebot-jobs.sqlite3"` | Expõe as **55 ferramentas MCP** (`EdgeBot Employability`) via `stdio` para Codex CLI, Gemini CLI, Claude Desktop e Cursor. Exige que `--catalog` seja caminho absoluto em um diretório existente (ou omita `--catalog` após `data/` existir). Variáveis opcionais: `EDGEBOT_EXTENSION_HOST`, `EDGEBOT_EXTENSION_PORT` (padrão `8766`), `EDGEBOT_EXTENSION_POLL_TIMEOUT` (padrão `20`) e `EDGEBOT_EXTENSION_WAIT_SECONDS` (padrão `10`). |
+| Iniciar Extension Bridge (HTTP long-poll) | `edgebot bridge` | Sobe a ponte HTTP local em `http://127.0.0.1:8766` para comunicação com a extensão Chrome MV3 (`chrome_extension/`). |
+
+*(Todos os comandos também funcionam via `python -m edgebot <subcomando>` ou diretamente pelos scripts `edgebot-web`, `edgebot-mcp` e `edgebot-bridge`.)*
 
 ---
 
-## 2. Ferramentas MCP (`experimental/mvp/mcp_server.py`)
+## 2. Ferramentas MCP (`edgebot.mcp_server`)
 
-Servidor `FastMCP("EdgeBot Employability")` em `experimental/mvp/mcp_server.py`.
+Servidor `FastMCP("EdgeBot Employability")` em [`src/edgebot/mcp_server.py`](src/edgebot/mcp_server.py).
 
 ### 2.1 Perfil, Preferências e Respostas Confirmadas
 | Ferramenta | Parâmetros | Descrição |
@@ -52,8 +55,8 @@ Servidor `FastMCP("EdgeBot Employability")` em `experimental/mvp/mcp_server.py`.
 | `edgebot_compatibility_analyze` | `stable_key` | Recalcula compatibilidade usando apenas fatos confirmados do perfil e explica requisitos atendidos, ausentes ou desconhecidos. |
 | `edgebot_ats_analyze` | `stable_key` | Extrai sinais de requisitos e palavras-chave da vaga e classifica cada um frente ao perfil confirmado. |
 | `edgebot_ats_prepare` | `stable_key, selected_fields` | Gera currículo ATS e carta para revisão (fica pendente até aprovação humana do digest exato). |
-| `edgebot_ats_export` | `document_digest, file_format, kind` | Exporta PDF ou DOCX da versão ATS gerada para o diretório local protegido do workspace. |
-| `edgebot_ats_review_request` | `stable_key, document_digest` | Solicita revisão humana no painel autenticado para o documento ATS exato (a LLM não aprova em nome do proprietário). |
+| `edgebot_ats_export` | `document_digest, file_format, kind` | Exporta PDF ou DOCX da versão ATS gerada para o diretório local do workspace. |
+| `edgebot_ats_review_request` | `stable_key, document_digest` | Solicita revisão humana no painel para o documento ATS exato (o agente não aprova em nome do proprietário). |
 | `edgebot_ats_review` | `stable_key` | Consulta o estado de revisão humana do digest ATS exato. |
 
 ### 2.4 Inspeção de Navegador e Login Assistido pelo Celular (`AUTH-REMOTE`)
@@ -72,7 +75,7 @@ Servidor `FastMCP("EdgeBot Employability")` em `experimental/mvp/mcp_server.py`.
 | `edgebot_application_fill` | `run_id, actions, port` | Preenche apenas dados confirmados do perfil ou respostas aprovadas (`text`, `select`, `checkbox`). Recusa valores sensíveis e respostas livres. |
 | `edgebot_application_attach_resume` | `run_id, selector, file_format, port` | Anexa PDF/DOCX gerado para a vaga somente após aprovação do digest ATS exato. |
 | `edgebot_application_advance` | `run_id, selector, port` | Avança uma etapa com botão não-submit, registra checkpoint e retorna a nova estrutura do formulário. |
-| `edgebot_application_visual_action` | `run_id, actions, fallback_reason, port` | Aciona `GUI-FALLBACK-001` (cliques, rolagem, teclas e texto validado) quando HTML/CDP não consegue operar um controle; bloqueia botões de envio. |
+| `edgebot_application_visual_action` | `run_id, actions, fallback_reason, port` | Aciona interação visual assistida (cliques, rolagem, teclas e texto validado) quando HTML/CDP não consegue operar um controle; bloqueia botões de envio. |
 | `edgebot_application_review` | `run_id, port, capture_screenshot` | Apresenta estado final, campos obrigatórios, documentos e digest imutável para revisão do proprietário. |
 | `edgebot_application_authorize_send` | `run_id, review_digest` | Solicita aprovação única no painel vinculada à vaga, currículo e respostas do digest final. |
 | `edgebot_application_submit` | `run_id, submit_selector, port` | Executa envio único mediante autorização explícita válida; resultado sem evidência permanece desconhecido e não é reenviado automaticamente. |
@@ -81,7 +84,7 @@ Servidor `FastMCP("EdgeBot Employability")` em `experimental/mvp/mcp_server.py`.
 | `edgebot_submission_status` | `stable_key, run_id` | Consulta resultado registrado de envio (sem confirmação, permanece desconhecido). |
 
 ### 2.6 Controle Direto do Navegador via Extensão Chrome (`edgebot_ext_*`)
-Inicia automaticamente a ponte HTTP local (`http://127.0.0.1:8766` por padrão) em segundo plano. A ferramenta enfileira o comando e a extensão Chrome MV3 o busca quando seu service worker acorda (`/poll`), sem precisar estar "preparada" antes da chamada e eliminando a necessidade de abrir uma instância separada com porta CDP.
+Inicia automaticamente a ponte HTTP local (`http://127.0.0.1:8766` por padrão) em segundo plano. A ferramenta enfileira o comando e a extensão Chrome MV3 o busca quando seu service worker acorda (`/poll`), eliminando a necessidade de abrir uma instância separada com porta CDP.
 
 | Ferramenta | Parâmetros | Descrição |
 |---|---|---|
@@ -108,9 +111,9 @@ Inicia automaticamente a ponte HTTP local (`http://127.0.0.1:8766` por padrão) 
 
 ---
 
-## 3. Painel Web e API HTTP Local (`edgebot_web.py`)
+## 3. Painel Web e API HTTP Local (`edgebot.web`)
 
-Servidor loopback-only por padrão (`http://127.0.0.1:8765`) com validação de Host/Origin. Desde o padrão atual, o painel abre **sem senha e sem token CSRF** em loopback; `--auth` reativa a sessão `HttpOnly` + header `X-CSRF-Token`, e binds na tailnet exigem `--no-auth` explícito para ficar abertos.
+Servidor loopback-only por padrão (`http://127.0.0.1:8765`) com validação de Host/Origin. Em loopback, o painel abre sem senha e sem token CSRF por padrão; `--auth` ativa sessão `HttpOnly` + header `X-CSRF-Token`, e binds na tailnet exigem `--no-auth` explícito para ficar abertos.
 
 ### Autenticação e Sessão
 - `GET /api/auth/status` — Estado de inicialização/autenticação do proprietário.
@@ -129,7 +132,7 @@ Servidor loopback-only por padrão (`http://127.0.0.1:8765`) com validação de 
 ### Perfil Profissional e Documentos
 - `GET /api/profile` — Retorna estado do perfil, campos confirmados/pendentes e histórico de revisões.
 - `POST /api/profile/import` — Importa currículo em PDF textual (até 500 KB) como sugestão.
-- `POST /api/profile/save` — Salva revisão confirmada no workspace criptografado (DPAPI no Windows).
+- `POST /api/profile/save` — Salva revisão confirmada no workspace local.
 - `POST /api/profile/preview` / `POST /api/profile/export` — Pré-visualiza ou exporta currículo (PDF/DOCX).
 - `GET /api/preparations` — Lista preparações e exportações realizadas.
 - `GET /api/opportunities/<stable_key>/preparation` — Consulta preparação de uma vaga.
@@ -138,19 +141,19 @@ Servidor loopback-only por padrão (`http://127.0.0.1:8765`) com validação de 
 ### Sessão Chrome, Operações e Intervenções Humanas
 - `GET /api/chrome/session` — Estado do Chrome persistente do EdgeBot.
 - `POST /api/chrome/session/open` / `POST /api/chrome/session/close` — Abre ou fecha o Chrome com perfil dedicado (`%LOCALAPPDATA%\Edgebot\ChromeProfile`, CDP em `127.0.0.1`).
-- `GET /api/chrome/remote/tabs` / `GET /api/chrome/remote/screen` — Lista abas abertas e captura imagem ao vivo da aba selecionada no Chrome do EdgeBot (acesso autenticado no painel, ideal via Tailscale).
-- `POST /api/chrome/remote/open` / `POST /api/chrome/remote/tabs/(select|open|close)` / `POST /api/chrome/remote/navigate` / `POST /api/chrome/remote/action` — Abre o Chrome remoto (opcionalmente focando/abrindo uma URL), gerencia abas, navega e envia cliques, rolagem, digitação e teclas diretamente para o navegador do servidor.
+- `GET /api/chrome/remote/tabs` / `GET /api/chrome/remote/screen` — Lista abas abertas e captura imagem ao vivo da aba selecionada no Chrome do EdgeBot.
+- `POST /api/chrome/remote/open` / `POST /api/chrome/remote/tabs/(select|open|close)` / `POST /api/chrome/remote/navigate` / `POST /api/chrome/remote/action` — Abre o Chrome remoto, gerencia abas, navega e envia cliques, rolagem, digitação e teclas diretamente para o navegador do servidor.
 - `GET /api/operations` — Lista tarefas de descoberta, preparação e operações GUI.
 - `POST /api/operations/<id>/recover` / `POST /api/operations/<id>/cancel` — Retoma ou cancela operações persistentes.
 - `GET /api/human/tasks` / `POST /api/human/tasks` — Lista ou cria checkpoints de intervenção humana.
-- `POST /api/human/tasks/<id>/(approve|decision|cancel|authorization|remote-login-complete)` — Aprova, decide revisão ATS (`approve`/`reject`/`request_revision`), cancela, inicia fluxo OAuth/device simulado ou confirma a conclusão do login remoto feito pelo painel.
+- `POST /api/human/tasks/<id>/(approve|decision|cancel|authorization|remote-login-complete)` — Aprova, decide revisão ATS (`approve`/`reject`/`request_revision`), cancela, inicia fluxo OAuth/device simulado ou confirma conclusão do login remoto.
 - `GET /api/auth/flows/<id>` / `GET /api/auth/flows/<id>/audit` / `POST /api/auth/flows/<id>/revoke` — Consulta, audita ou revoga fluxos de autorização simulados.
 
 ---
 
-## 4. Extensão Chrome e Ponte HTTP (`chrome_extension/` + `experimental/mvp/extension_bridge.py`)
+## 4. Extensão Chrome e Ponte HTTP (`chrome_extension/` + `edgebot.extension_bridge`)
 
-Permite controlar diretamente o navegador Chrome/Edge do usuário via extensão Manifest V3 (*EdgeBot Local Bridge*). A extensão é quem inicia cada troca: ela faz long-poll em `http://127.0.0.1:8766/poll`, executa o comando e devolve em `/response` (`ExtensionBridgeServer`). Não há token obrigatório por padrão.
+Permite controlar diretamente o navegador Chrome/Edge do usuário via extensão Manifest V3 (*EdgeBot Local Bridge*). A extensão faz long-poll em `http://127.0.0.1:8766/poll`, executa o comando e devolve em `/response` (`ExtensionBridgeServer`).
 
 ### Métodos de Controle (`ExtensionBridgeServer`)
 | Comando / Método | Parâmetros | Descrição |
@@ -175,18 +178,9 @@ Permite controlar diretamente o navegador Chrome/Edge do usuário via extensão 
 
 ---
 
-## 5. Regras de Segurança e Limites Operacionais
+## 5. Regras Operacionais
 
 1. **Sem envio automático não autorizado**: Nenhuma candidatura é submetida sem revisão humana e autorização explícita vinculada ao digest exato.
 2. **Apenas fatos confirmados**: Matching, preenchimento de formulários e geração de PDF/DOCX usam exclusivamente dados confirmados do perfil ou respostas aprovadas.
-3. **Sem contorno de proteções**: CAPTCHA, MFA, login e bloqueios de plataforma exigem intervenção humana (via Chrome persistente ou `AUTH-REMOTE`). O EdgeBot não coleta nem exporta senhas, cookies ou códigos MFA.
-4. **Superfície suportada exclusiva**: Opere apenas pelas interfaces oficiais deste repositório (`edgebot_web.py`, servidor MCP `experimental.mvp.mcp_server` e ponte da extensão `chrome_extension/`). Não execute scripts experimentais antigos ou não integrados ao fluxo de checkpoints.
-
----
-
-## 6. Como Atualizar Este Arquivo
-
-Sempre que uma nova funcionalidade for adicionada ou alterada no EdgeBot:
-1. Adicione/atualize a entrada correspondente na seção adequada deste arquivo (`functions.md`) com nome, parâmetros e breve descrição.
-2. Mantenha os comandos CLI e caminhos de arquivos sincronizados com o código real.
-3. Não remova as regras de segurança da Seção 5 sem revisão explícita do proprietário.
+3. **Sem contorno de proteções**: CAPTCHA, MFA, login e bloqueios de plataforma exigem intervenção humana (via Chrome persistente ou `AUTH-REMOTE`).
+4. **Superfície suportada exclusiva**: Opere apenas pelas interfaces oficiais da ferramenta (`edgebot web`, `edgebot mcp`, `edgebot bridge` e extensão `chrome_extension/`).

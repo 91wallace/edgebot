@@ -29,17 +29,17 @@ if not exist "%EDGEBOT_PYTHON%" (
     )
 )
 
-"%EDGEBOT_PYTHON%" -c "import pydantic, pypdf, websockets, mcp" >nul 2>nul
+"%EDGEBOT_PYTHON%" -c "import edgebot, pydantic, pypdf, websockets, mcp" >nul 2>nul
 if errorlevel 1 (
-    echo Instalando dependencias fixadas do EdgeBot...
-    "%EDGEBOT_PYTHON%" -m pip install -r requirements.txt
+    echo Instalando EdgeBot e dependencias...
+    "%EDGEBOT_PYTHON%" -m pip install -e .
     if errorlevel 1 (
-        echo Falha ao instalar dependencias. Verifique a conexao de rede e tente novamente.
+        echo Falha ao instalar o EdgeBot. Verifique a conexao de rede e tente novamente.
         goto :failed
     )
 )
 
-"%EDGEBOT_PYTHON%" edgebot_web.py --host 127.0.0.1 --port 8765
+"%EDGEBOT_PYTHON%" -m edgebot web --host 127.0.0.1 --port 8765
 if errorlevel 1 (
     echo O EdgeBot encerrou com erro. Verifique se a porta 8765 esta ocupada e revise a mensagem acima.
     goto :failed

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edgebot"
+version = "0.1.0"
+description = "Ferramenta local de empregabilidade com painel web, servidor MCP (55 ferramentas), matching ATS explicavel e extensao Chrome MV3."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.14.0,<3",
+    "pypdf>=6.0.0,<7",
+    "websockets>=15.0,<16",
+    "mcp>=1.25.0,<2",
+]
+
+[project.optional-dependencies]
+tailscale = ["psutil>=6.0"]
+
+[project.scripts]
+edgebot = "edgebot.cli:main"
+edgebot-web = "edgebot.web:main"
+edgebot-mcp = "edgebot.mcp_server:main"
+edgebot-bridge = "edgebot.extension_bridge:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

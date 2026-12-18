@@ -1,7 +1,0 @@
-# M1 validation environment: pins recorded from the isolated Python 3.13 venv.
-pydantic==2.14.3
-pydantic_core==2.50.4
-annotated-types==0.8.0
-typing-inspection==0.4.5
-typing-extensions==4.16.0
-pypdf==6.21.4
