@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EdgeBot Local Bridge</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>EdgeBot Bridge</h1>
+      <span id="status-badge" class="badge disconnected">Desconectado</span>
+    </header>
+
+    <div class="field">
+      <label>Ponte local (sem token)</label>
+      <div id="bridge-url">http://127.0.0.1:8766</div>
+    </div>
+
+    <div class="row">
+      <label class="checkbox-label">
+        <input id="paused" type="checkbox" />
+        Pausar controle remoto
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="save-btn" class="primary">Salvar e Reconectar</button>
+    </div>
+
+    <div class="meta">
+      <div><strong>Último comando:</strong> <span id="last-cmd">-</span></div>
+      <div id="error-box" class="error hidden"></div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

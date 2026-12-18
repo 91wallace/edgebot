@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "EdgeBot Local Bridge",
+  "version": "1.0.0",
+  "description": "Conecta o navegador Chrome ao EdgeBot rodando localmente para controle de abas e páginas.",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "EdgeBot Local Bridge"
+  }
+}
